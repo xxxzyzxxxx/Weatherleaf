@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#d9dfd0" />
+  <meta name="description" content="Weatherleaf：读取真实天气，把城市此刻的光线、雨水与风收进一座横版 2D 像素庭院。" />
+  <title>Weatherleaf · 实时横版 2D 小院</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <script>if(new URLSearchParams(location.search).get('companion')==='1')document.body.classList.add('is-companion')</script>
+  <canvas id="scene" aria-label="实时渲染的 2D 像素庭院"></canvas>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div class="app-ui" id="appUI">
+    <header class="topbar">
+      <div class="top-actions">
+        <button class="city-switch" id="cityButton" type="button" aria-haspopup="dialog">
+          <span class="pin-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s6.2-5.1 6.2-11A6.2 6.2 0 0 0 5.8 10c0 5.9 6.2 11 6.2 11Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="9.8" r="2.2" stroke="currentColor" stroke-width="1.6"/></svg>
+          </span>
+          <span class="city-switch-copy">
+            <span class="city-switch-name" id="headerCity">杭州</span>
+            <span class="city-switch-region" id="headerRegion">中国 · 浙江省</span>
+          </span>
+          <span class="chevron" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+
+        <button class="icon-button" id="locateButton" type="button" title="使用我的位置" aria-label="使用我的位置">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.3" opacity=".55"/></svg>
+        </button>
+        <button class="pixel-button" id="seasonButton" type="button" aria-haspopup="dialog" aria-controls="seasonDialog" hidden>四季</button>
+        <button class="demo-button" id="demoButton" type="button" aria-haspopup="dialog">
+          <span class="demo-dot" aria-hidden="true"></span>
+          <span>演示模式</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="demo-banner" id="demoBanner" hidden>
+      <div class="demo-banner-label">
+        <span class="live-dot"></span>
+        <span>演示模式</span>
+        <strong id="demoBannerName">晴天正午</strong>
+      </div>
+      <p>这是视觉预设，不是实时天气</p>
+      <button id="returnLiveButton" type="button">返回实时天气</button>
+    </div>
+
+    <section class="weather-panel" id="weatherPanel" aria-live="polite">
+      <div class="panel-head">
+        <div class="status-line">
+          <span class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">实时</span></span>
+          <span class="local-time" id="localTime">当地 --:--</span>
+        </div>
+        <div class="panel-actions">
+          <button class="favorite-button" id="favoriteCurrentButton" type="button" aria-pressed="false" aria-label="收藏当前城市" title="收藏当前城市">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3.4 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.9l6.1-.9L12 3.4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="info-button" id="infoButton" type="button" aria-label="查看数据说明" title="数据说明">i</button>
+        </div>
+      </div>
+
+      <div class="place-block">
+        <div class="place-name-row">
+          <h1 id="placeName">杭州</h1>
+          <button class="favorite-cycle-button" id="favoriteCycleButton" type="button" hidden aria-label="切换到下一个收藏城市" title="切换收藏城市">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <p id="placeRegion">中国 · 浙江省</p>
+      </div>
+
+      <div class="weather-main">
+        <div class="temp-block">
+          <span class="temp-value" id="temperature">--</span>
+          <span class="temp-unit">°C</span>
+        </div>
+        <div class="condition-block">
+          <span class="condition-icon" id="conditionIcon" aria-hidden="true"></span>
+          <div>
+            <strong id="conditionLabel">正在读取</strong>
+            <span id="conditionSub">最新可用天气</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics">
+        <div class="metric">
+          <span class="metric-label">体感</span>
+          <strong id="metricFeels">--°</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label" id="metricWindLabel">风 km/h</span>
+          <strong id="metricWind">--</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label" id="metricRainLabel">当前降雨</span>
+          <strong id="metricRain">--</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">云量</span>
+          <strong id="metricCloud">--</strong>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <div class="source-line">
+          <span id="sourceName">Open-Meteo</span>
+          <span class="dot-sep">·</span>
+          <span id="dataTime">等待数据</span>
+        </div>
+        <div class="sun-line">
+          <span id="sunLine">太阳方位待定</span>
+          <span class="sun-source" id="sunSource">—</span>
+        </div>
+        <div class="sun-times" id="sunTimes" hidden>
+          <span>日出 <strong id="sunriseTime">--:--</strong></span>
+          <span class="dot-sep">·</span>
+          <span>日落 <strong id="sunsetTime">--:--</strong></span>
+        </div>
+      </div>
+      <div class="stale-note" id="staleNote" hidden></div>
+    </section>
+
+    <section class="forecast-timeline" id="forecastTimeline" hidden aria-label="未来 24 小时天气">
+      <div class="timeline-head">
+        <div class="timeline-heading">
+          <span class="timeline-eyebrow">未来 24 小时</span>
+          <span class="timeline-badge" id="timelineBadge">现在</span>
+        </div>
+        <div class="timeline-actions">
+          <button class="timeline-play" id="timelinePlayButton" type="button" aria-label="播放 24 小时预报" title="播放 24 小时预报">
+            <span class="timeline-play-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></svg>
+            </span>
+            <span class="timeline-pause-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M8 5.5v13M16 5.5v13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            </span>
+          </button>
+          <button class="timeline-now" id="timelineNowButton" type="button">现在</button>
+        </div>
+      </div>
+      <div class="timeline-track">
+        <input id="timelineRange" type="range" min="0" max="24" step="1" value="0" aria-label="选择未来 24 小时中的时间" />
+        <div class="timeline-ticks" id="timelineTicks"></div>
+      </div>
+      <div class="timeline-readout">
+        <div class="timeline-time">
+          <strong id="timelineClock">现在</strong>
+          <span id="timelineDate">今天</span>
+        </div>
+        <div class="timeline-weather">
+          <span class="timeline-weather-icon" id="timelineIcon" aria-hidden="true"></span>
+          <span id="timelineWeather">--</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="camera-hint" id="cameraHint">
+      <span class="mouse-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="2.5" width="10" height="16" rx="5" stroke="currentColor" stroke-width="1.35"/><path d="M12 6v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </span>
+      <span>横版庭院 · 点击小狗、鸟舍或花圃互动</span>
+    </div>
+
+    <div class="scene-caption" id="sceneCaption">
+      <span class="caption-index">庭院 01</span>
+      <span id="captionWeather">光线随天气变化</span>
+      <span class="caption-quality" id="captionQuality" title="画质"></span>
+    </div>
+  </div>
+
+  <div class="loading-veil" id="loadingVeil" role="status">
+    <div class="loading-card">
+      <svg viewBox="0 0 192 96" shape-rendering="crispEdges" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#192746"/><stop offset=".48" stop-color="#524c88"/><stop offset=".75" stop-color="#c27991"/><stop offset="1" stop-color="#ffc77b"/></linearGradient>
+          <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#cb87a0"/><stop offset="1" stop-color="#414883"/></linearGradient>
+          <path id="fir" d="M0 0h2v4h2v4h2v3H4v2h2v3h2v3H4v2h3v3h3v3H2v5H0v-5h-8v-3h3v-3h3v-2h-4v-3h2v-3h2v-2h-2V8h2V4h2z"/>
+          <path id="spark" d="M0 0h1v2h2v1H1v2H0V3h-2V2h2z"/>
+        </defs>
+        <path fill="url(#sky)" d="M0 0h192v70H0z"/>
+        <g fill="#ffedb7">
+          <path d="M12 15h1v1h-1zM29 33h1v1h-1zM41 10h1v1h-1zM75 8h1v1h-1zM114 13h1v1h-1zM145 8h1v1h-1zM164 17h1v1h-1zM183 28h1v1h-1zM56 39h1v1h-1zM128 36h1v1h-1z"/>
+          <g class="twinkle"><use href="#spark" x="29" y="18"/><use href="#spark" x="153" y="29"/><use href="#spark" x="93" y="9"/></g>
+        </g>
+        <path fill="#ec9d99" d="M0 45h12v-2h13v2h5v2h10v1H0zM164 44h10v-2h12v-2h6v5h-28zM64 55h22v1H64z"/>
+        <path fill="#fff0ae" d="M135 49h8v1h2v2h2v3h1v7h-18v-7h1v-3h2v-2h2z"/>
+        <path fill="#ffce98" d="M122 56h20v1h-20zM144 54h11v1h-11z"/>
+        <path fill="#986589" d="M0 55h40v-4h9v3h6v2h11v3h7v2h19v-3h6v-2h9v2h5v2h8v2h24v-2h8v-4h9v-3h5v-2h10v2h16v17H0z"/>
+        <path fill="#595280" d="M0 50h20v3h7v2h12v3h12v2h6v2h14v2h10v2h16v-2h7v-1h11v1h10v2h22v-2h7v-2h9v-4h11v-3h18v16H0z"/>
+        <path fill="url(#lake)" d="M0 69h192v27H0z"/>
+        <path fill="#fac49e" d="M126 69h24v1h-24zM132 72h12v1h-12zM122 75h16v1h-16zM136 80h6v1h-6zM88 71h12v1H88zM111 83h14v1h-14z"/>
+        <path class="glints" fill="#ffe6a8" d="M134 70h4v1h-4zM128 73h23v1h-23zM140 76h7v1h-7zM129 78h10v1h-10zM144 83h8v1h-8zM100 74h12v1h-12z"/>
+        <g fill="#33375e"><use href="#fir" transform="translate(66 61) scale(.55)"/><use href="#fir" transform="translate(76 67) scale(.36)"/><use href="#fir" transform="translate(172 56) scale(.64)"/>
+          <path d="M0 71h74v4h9v2h7v1H0zM192 66h-20v4h-12v1h32z"/></g>
+        <g fill="#192541"><use href="#fir" x="10" y="43"/><use href="#fir" x="22" y="52"/><use href="#fir" x="182" y="48"/><use href="#fir" x="169" y="64"/>
+          <path d="M0 70h27v6h35v3h10v2h6v2h10v2h15v3h9v2h12v2h21v-3h11v-3h9v-4h12v-6h15v20H0z"/></g>
+        <path fill="#392e46" d="M28 64h31v15H28zM50 53h5v11h-5z"/>
+        <path fill="#ba5e58" d="M26 64h2v-3h2v-3h3v-2h20v3h3v3h3v2h2v2H26z"/>
+        <path fill="#f6a363" d="M32 56h21v1H32zM29 60h8v1h-8zM44 62h6v1h-6zM54 64h5v1h-5z"/>
+        <path fill="#ffcb6d" d="M31 69h7v6h-7zM48 69h7v6h-7zM41 69h4v10h-4z"/>
+        <path fill="#794048" d="M34 69h1v6h-1zM51 69h1v6h-1zM30 72h9v1h-9zM47 72h9v1h-9z"/>
+        <path fill="#ed9874" d="M41 79h5v1h-5zM44 81h6v1h-6zM47 83h9v1h-9z"/>
+        <path class="smoke" fill="#ffdfca" opacity=".55" d="M51 51h3v1h-3zM53 48h5v2h-5zM56 46h6v1h-6z"/>
+      </svg>
+      <strong>Weatherleaf</strong>
+      <p id="loadingTitle">正在唤醒小院</p>
+      <span id="loadingSub" hidden></span>
+    </div>
+  </div>
+
+  <div class="error-veil" id="errorVeil" hidden>
+    <div class="error-card" role="alertdialog" aria-modal="true" aria-labelledby="errorTitle">
+      <span class="error-icon" aria-hidden="true">!</span>
+      <h2 id="errorTitle">暂时没能取到天气</h2>
+      <p id="errorText">请检查网络连接后重试。你仍然可以打开演示模式查看完整效果。</p>
+      <div class="error-actions">
+        <button class="primary-button" id="retryButton" type="button">重新获取</button>
+        <button class="ghost-button" id="errorDemoButton" type="button">打开演示模式</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="seasonBackdrop" hidden></div>
+  <section id="seasonDialog" role="dialog" aria-modal="true" aria-labelledby="seasonTitle" hidden>
+    <header>
+      <strong id="seasonTitle">小院四季</strong>
+      <button type="button" data-season="auto">跟随日期</button>
+      <button type="button" id="seasonClose" aria-label="关闭">×</button>
+    </header>
+    <div id="seasonGrid"></div>
+  </section>
+  <div class="modal-backdrop" id="searchBackdrop" hidden></div>
+  <section class="search-dialog" id="searchDialog" role="dialog" aria-modal="true" aria-labelledby="searchTitle" hidden>
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">换一座城市</span>
+        <h2 id="searchTitle">看看别处的天气</h2>
+      </div>
+      <button class="dialog-close" id="searchClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="search-form" id="searchForm" autocomplete="off">
+      <span class="search-glyph" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="1.6"/><path d="m15.6 15.6 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <input id="searchInput" type="search" placeholder="城市、区县或拼音，如杭州、钱塘区" aria-label="搜索城市" maxlength="80" />
+      <button class="search-submit" type="submit">搜索</button>
+    </form>
+    <p class="search-note">同名地点会同时显示所属地区、国家与当地时区。</p>
+    <div class="quick-cities" id="quickCities"></div>
+    <div class="search-results" id="searchResults" aria-live="polite">
+      <div class="search-empty">输入城市名，寻找另一片天空。</div>
+    </div>
+    <div class="dialog-foot">
+      <span>地名数据来自和风天气与 Open-Meteo</span>
+      <span>天气数据：Open-Meteo</span>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="demoBackdrop" hidden></div>
+  <section class="demo-dialog" id="demoDialog" role="dialog" aria-modal="true" aria-labelledby="demoTitle" hidden>
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">视觉验收预设</span>
+        <h2 id="demoTitle">七种天空，随时可看</h2>
+      </div>
+      <button class="dialog-close" id="demoClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="demo-intro">预设使用与实时天气相同的渲染流程。演示状态会持续标记，可随时一键返回实时天气。</p>
+    <div class="demo-grid" id="demoGrid"></div>
+    <div class="dialog-foot">
+      <span>演示日期固定，光照方位仍按当前城市经纬度计算</span>
+      <button class="text-button" id="demoReturnInline" type="button">返回实时天气</button>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="infoBackdrop" hidden></div>
+  <section class="info-dialog" id="infoDialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">关于这座庭院</span>
+        <h2 id="infoTitle">数据与画面之间</h2>
+      </div>
+      <button class="dialog-close" id="infoClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="info-body">
+      <div class="info-source">
+        <span class="info-source-label">天气接口</span>
+        <div>
+          <strong>Open-Meteo Forecast API</strong>
+          <p>免密钥；按坐标与自动时区读取当前天气，并同时读取未来两天的小时预报。当前值通常每 15 分钟更新，本页内存缓存 10 分钟并在页面可见时自动刷新；最近的地点天气会存入浏览器本地缓存，供断网时标注为旧数据。小时预报只用于时间轴，不会覆盖当前实况。</p>
+        </div>
+      </div>
+      <div class="info-section">
+        <h3>由真实数据驱动</h3>
+        <ul>
+          <li><b>太阳方位</b>：经纬度 + 天气数据对应的当地时刻，用天文近似公式计算高度角与方位角。</li>
+          <li><b>直射光强弱</b>：优先使用接口的当前短波辐射 <code>shortwave_radiation</code>（W/m²）；不再用云量重复压暗。</li>
+          <li><b>云与天空</b>：云量决定云层可见度、环境填充光与天空灰度；辐射值决定直射光与阴影清晰度。</li>
+          <li><b>降雨</b>：只读取当前液态降水量 <code>rain + showers</code>（接口单位 mm，当前时次），决定雨滴数量、落速、落地水花和地面积水；不使用降雨概率。</li>
+          <li><b>雪</b>：<code>snowfall</code> 与雪天气代码（71–77、85/86）驱动两层雪粒、地面雪毯、屋顶/树冠/长椅/冰凌积雪；雪天不显示雨滴与水花。</li>
+          <li><b>雷暴</b>：95–99 天气码提升降雨强度并触发 分叉闪电和云层闪光；不是连续频闪。</li>
+          <li><b>日出日落</b>：使用接口的 <code>daily=sunrise,sunset</code>，日程变化会同步到天气面板。</li>
+          <li><b>风</b>：风速、风向决定雨滴倾角、云层漂移、树冠与草丛摆动，幅度保持克制。</li>
+          <li><b>温度与天气代码</b>：用于面板展示和天气名称；温度不参与光照计算。</li>
+        </ul>
+      </div>
+      <div class="info-section">
+        <h3>24 小时时间轴</h3>
+        <ul>
+          <li>时间轴是“当前 + 未来 24 小时”的 25 个时次，可以拖动、播放和回到现在。</li>
+          <li>当前时次显示实况；未来时次来自 Open-Meteo 小时预报，状态标为“预报”，不会冒充实时数据。</li>
+          <li>未来时次仍用同一套天气→画面映射，能看到次日清晨、傍晚和雨停后的光线变化。</li>
+          <li>演示模式、离线旧数据或缓存缺少小时数据时，时间轴会隐藏；切换城市或返回实时后从“现在”重新开始。</li>
+        </ul>
+      </div>
+      <div class="info-section">
+        <h3>收藏城市</h3>
+        <ul>
+          <li>天气面板右上角星标收藏/取消当前城市。</li>
+          <li>收藏两个以上城市后，城市名旁的箭头会在收藏城市间循环切换；最多收藏 8 个。</li>
+          <li>收藏数据仅保存在本机浏览器 localStorage；天气仍通过 Open-Meteo 实时获取。</li>
+        </ul>
+      </div>
+      <div class="info-section">
+        <h3>院子住客</h3>
+        <ul>
+          <li>院子里住着一只小狗：晴天在草地上晒太阳、溜达，下雨和打雷时回自己的小窝，夜里在窝里睡，下雪天会撒欢地跑。</li>
+          <li>点一下小狗是摸摸它；点一下窝旁边的食盆可以喂食，每天一次。喂食记录只保存在本机，哪天忘了喂也没有任何损失。</li>
+        </ul>
+      </div>
+      <div class="info-section">
+        <h3>画质</h3>
+        <ul>
+          <li>按 Q 可在标准、清晰和高光三档之间切换。</li>
+        </ul>
+      </div>
+      <div class="info-section">
+        <h3>视觉估算与取舍</h3>
+        <ul>
+          <li>辐射值到灯光强度、环境光比例、阴影柔度之间是经验映射；不是物理照度复现。</li>
+          <li>太阳位置使用天文近似，未计算地形、楼宇遮挡与大气折射。</li>
+          <li>地面湿润由当前雨量驱动，停雨后约十余秒逐渐变干；真实蒸发受材质、温度、风影响，此处为演示化处理。</li>
+          <li>季节默认跟随日期。积雪厚度、融雪速度和雷暴间隔为艺术化模拟。</li>
+          <li>若接口未返回短波辐射，会用太阳高度角与云量估算相对日照，并在面板标为“日照估算”。</li>
+          <li>时间轴的未来时次是预报，不是观测；当前时次和预报时次在状态、来源和降雨指标上会明确区分。</li>
+        </ul>
+      </div>
+      <div class="info-section info-notes">
+        <h3>位置与隐私</h3>
+        <p>“使用我的位置”只在你点击后请求浏览器定位；坐标会直接发送给 Open-Meteo 以获取天气，不经过本项目服务器。最近一次天气结果（含地点坐标）会暂存在浏览器 localStorage，用于断网时显示旧数据；清除本站点数据即可删除。小狗的喂食记录同样只存在本机。拒绝授权不影响城市搜索。</p>
+      </div>
+      <div class="info-credits">
+        <span>2D · PixelCore</span>
+        <span>数据：Open-Meteo</span>
+        <span>原型版本 1.0</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

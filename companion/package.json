@@ -1,0 +1,8 @@
+{
+  "name": "weatherleaf",
+  "productName": "Weatherleaf",
+  "version": "1.0.0",
+  "description": "Weatherleaf · 桌面伴侣：一座悬浮在桌面上的实时天气庭院",
+  "main": "main.js",
+  "private": true
+}

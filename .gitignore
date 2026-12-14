@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+*.log
+.env*
+/js/cn-locations.js
+.DS_Store
+Thumbs.db

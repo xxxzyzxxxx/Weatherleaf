@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <title>Weatherleaf · 像素小院</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <script src="./display-mode.js"></script>
+  <main>
+    <header><div><p>Weatherleaf</p><h1>像素小院</h1></div><span>PixelCore</span></header>
+    <section id="viewport" aria-label="小院预览">
+      <div id="island"><div id="rim"></div><canvas id="scene" width="240" height="240"></canvas></div>
+      <p id="error" role="alert" hidden></p>
+    </section>
+    <nav aria-label="光照预设">
+      <button data-mode="sunny" type="button">晴天</button>
+      <button data-mode="cloud" type="button">云影</button>
+      <button data-mode="overcast" type="button">厚阴</button>
+      <button data-mode="dusk" type="button">傍晚亮灯</button>
+      <button class="wide-only" data-mode="wind" type="button">风起</button>
+      <button class="wide-only" data-mode="rain" type="button">阵雨</button>
+      <button class="wide-only" data-mode="night" type="button">极光</button>
+      <button class="wide-only" data-mode="galaxy" type="button">银河</button>
+    </nav>
+    <p id="hint" aria-live="polite"></p>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

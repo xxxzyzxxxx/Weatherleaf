@@ -1,0 +1,31 @@
+
+:root { color-scheme: light; font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif; background: #ebe5d7; color: #342d28; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 32px, 660px); margin: 32px auto 24px; }
+header { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 0 0 16px; }
+header p { margin: 0 0 6px; font-size: .8rem; letter-spacing: .17em; color: #6d5d4e; }
+h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.15rem); font-weight: 700; letter-spacing: .07em; }
+header span, #hint { font-size: .8rem; color: #685a4d; }
+#viewport { position: relative; width: 100%; height: clamp(240px, 64vh, 500px); border-radius: 8px; background: #c7c6b6; overflow: hidden; transition: background .6s; }
+body[data-mode=cloud] #viewport { background: #b8beb4; }
+body[data-mode=overcast] #viewport { background: #acb7ba; }
+body[data-mode=dusk] #viewport { background: #41495a; }
+#island { position: absolute; }
+#scene, #rim { position: absolute; display: block; inset: 0; width: 100%; height: 100%; mask-repeat: no-repeat; mask-size: 100% 100%; image-rendering: pixelated; }
+#rim { background: #221e22; pointer-events: none; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav select { color: #493c32; background: #f9f4ea; border: 1px solid #9e9180; border-radius: 4px; font: inherit; padding: 0 10px; min-height: 40px; }
+button { padding: 8px 16px; min-height: 40px; color: #493c32; background: transparent; border: 1px solid #9e9180; border-radius: 4px; font: inherit; cursor: pointer; }
+button[aria-pressed=true] { background: #463b31; color: #fffaf0; border-color: #463b31; }
+button:focus-visible { outline: 2px solid #644a2f; outline-offset: 3px; }
+#hint { min-height: 1.1em; }
+#error { position: absolute; inset: auto 12px 8px; padding: 10px; background: #efe7da; color: #602c22; }
+html:has(body.desktop), body.desktop, .desktop main, .desktop #viewport { width: 100%; height: 100%; margin: 0; background: transparent; overflow: hidden; border-radius: 0; }
+.desktop header, .desktop nav, .desktop #hint { display: none; }
+body.desktop[data-mode] #viewport { background: transparent; transition: none; }
+
+body.wide:not(.desktop) main { width: min(100% - 16px, 820px); }
+body.wide:not(.desktop) #viewport { height: auto; min-height: 216px; aspect-ratio: 16/9; }
+
+body:not(.wide) .wide-only { display: none; }
