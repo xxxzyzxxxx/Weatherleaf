@@ -727,9 +727,14 @@ export class WeatherService {
       return this.geocodeCache.get(key);
     }
 
-    const { searchLocalCities } = await import('./city-search.js');
-    const local = searchLocalCities(normalized);
-    if (local.length) return local;
+    if (location.hostname.endsWith('.github.io')) {
+      const quick = QUICK_CITIES.filter(city => city.name === normalized);
+      if (quick.length) return quick;
+    } else {
+      const { searchLocalCities } = await import('./city-search.js');
+      const local = searchLocalCities(normalized);
+      if (local.length) return local;
+    }
 
     const params = new URLSearchParams({
       name: normalized,

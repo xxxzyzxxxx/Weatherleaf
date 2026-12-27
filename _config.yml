@@ -1,0 +1,1 @@
+exclude: [companion, docs, tools, README.md, js/cn-locations.js]

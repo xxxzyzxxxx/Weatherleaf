@@ -1063,7 +1063,10 @@ async function loadWeather(place, { initial = false, force = false, silent = fal
     }
     state.startupError = error;
     const reason = friendlyError(error);
-    if (!state.snapshot) {
+    if (!state.snapshot && location.hostname.endsWith('.github.io') && !companionMode) {
+      activateDemo('noon', { instant: true, silent: true });
+      showToast('天气服务暂不可用，已切换至演示模式。', {error:true, duration:6000});
+    } else if (!state.snapshot) {
       showError(`无法获取天气数据：${reason}。请检查网络连接后重试。`);
     } else {
       showToast(
