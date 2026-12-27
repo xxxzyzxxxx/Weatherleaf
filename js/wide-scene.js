@@ -22,7 +22,7 @@ function waitForFrame(frame,canvas) {
     const timeout=setTimeout(()=>{
       clearInterval(poll);
       reject(new Error('PixelCore 画面加载超时'));
-    },9000);
+    },location.hostname.endsWith('.github.io') ? 45000 : 9000);
     canvas.before(frame);
   });
 }

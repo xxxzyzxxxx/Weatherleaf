@@ -53,7 +53,29 @@ export function createCompositePass(gl, caps, size) {
   const target = createTarget(gl, { width: W, height: H, attachments: [fmt] });
   /** second HDR target for debug views, so the frame's hdr stays intact for capture() */
   const scratch = createTarget(gl, { width: W, height: H, attachments: [fmt] });
-  const prog = createProgram(gl, FULLSCREEN_VS, COMPOSITE_FS, 'composite');
+  // Avoid long GPU link times on the web. Keep the desktop renderer unchanged.
+  const webShader = `#version 300 es
+precision highp float;
+uniform sampler2D u_albedo, u_aux, u_sunTex, u_giTex;
+uniform vec3 u_ambNear, u_ambFar, u_sunColor;
+uniform vec4 u_light;
+uniform float u_giRange;
+out vec4 o;
+void main(){
+  ivec2 px=ivec2(gl_FragCoord.xy);
+  vec2 uv=gl_FragCoord.xy/vec2(textureSize(u_albedo,0));
+  vec3 base=pow(texelFetch(u_albedo,px,0).rgb,vec3(2.2));
+  vec4 aux=texelFetch(u_aux,px,0);
+  vec3 gi=texture(u_giTex,uv).rgb;
+  if(u_giRange>0.) gi*=gi*u_giRange;
+  vec3 light=mix(u_ambNear,u_ambFar,aux.r)+u_sunColor*texture(u_sunTex,uv).r;
+  vec3 lit=base*(max(light,vec3(.09))+gi*.48+aux.g*4.*u_light.y);
+  if(aux.r>.9985) lit=base*u_light.w;
+  if(aux.r<.001) lit=vec3(0.);
+  o=vec4(lit,0.);
+}`;
+  const browserEdition = globalThis.location?.hostname.endsWith('.github.io');
+  const prog = createProgram(gl, FULLSCREEN_VS, browserEdition ? webShader : COMPOSITE_FS, 'composite');
   const L = prog.loc;
   gl.useProgram(prog.program);
   gl.uniform1i(L.u_albedo, 0);
