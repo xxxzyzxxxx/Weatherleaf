@@ -74,7 +74,7 @@ export class WideScene {
     frame.className='wide-render-frame';
     const url=new URL('../prototype-2d/index.html',import.meta.url);
     url.search=new URLSearchParams({wide:'1',embedded:'1',dog:dog?'1':'0'});
-    if(location.hostname.endsWith('.github.io')) url.searchParams.set('web','2');
+    if(location.hostname.endsWith('.github.io')) url.searchParams.set('web','3');
     if(companion) url.searchParams.set('widget','1');
     frame.src=url.href;
     try {
